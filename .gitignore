@@ -1,0 +1,23 @@
+# dbt build artifacts
+target/
+dbt_packages/
+logs/
+
+# Python artifacts
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Environment and secrets
+.env
+.env.*
+profiles.yml
+
+# IDE/editor files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
