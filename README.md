@@ -22,37 +22,31 @@ When I get a new business requirement, the workflow is:
 ## Architecture
 
 ```
-Source Systems
-(APIs / ERP / CRM / Databases / Files)
-        │
-        ▼
-Ingestion
-(ADF / Databricks / Fivetran / Python / CDC / etc.)
-        │
-        ▼
-Raw / Landing
-(Data landed by ingestion process)
-        │
-        ▼
-────────────── dbt begins here ──────────────
-        │
-        ▼
-dbt Bronze
-(Source-Aligned Standardization)
-        │
-        ▼
-dbt Silver
-(Cleansing / Conformance / Business Logic)
-        │
-        ▼
-dbt Gold
-(Analytics / Reporting Models)
-        │
-        ▼
-Semantic Model / Power BI / Analytics
+                SOURCE SYSTEMS
+                     │
+                     ▼
+              INGESTION / RAW
+                     │
+                     ▼
+                BRONZE
+          Source-aligned data
+                     │
+                     ▼
+                SILVER
+    Standardized / Clean / Conformed
+         Reusable Business Data
+                     │
+      ┌──────────────┼──────────────┐
+      ▼              ▼              ▼
+   GOLD MART      GOLD MART      GOLD MART
+    Finance       Operations       Sales
+   Facts/Dims      Facts/Dims     Facts/Dims
+      │              │              │
+      ▼              ▼              ▼
+   Semantic Model / Power BI / Analytics
 ```
 
-In a real implementation, ingestion happens before dbt. dbt is part of the transformation and modeling layer, not the initial ingestion step.
+In a real implementation, ingestion happens before dbt. dbt is part of the transformation and modeling layer, not the initial ingestion step. Silver should be reusable and conformed, while Gold marts are built from Silver for domain-specific analytics and may include dimensional models for BI consumption.
 
 ---
 
@@ -94,9 +88,9 @@ schema.yml
 
 | Layer | Purpose | Notes |
 | --- | --- | --- |
-| Bronze | Source-aligned standardization | Source-specific ingestion happens before dbt. dbt Bronze begins once data is available in a queryable raw or landing structure. The layer focuses on minimal transformation, consistent naming and typing, metadata, and basic standardization. |
-| Silver | Cleansing and conformance | Applies reusable business logic, entity modeling, and conformance rules for downstream use. |
-| Gold | Analytics and reporting | Builds reporting-ready models for consumption by BI tools, semantic layers, or analytics consumers. |
+| Bronze | Source-aligned standardization | Source-specific ingestion happens before dbt. dbt Bronze begins once data is available in a queryable raw or landing structure. The layer focuses on source-aligned data, minimal transformation, consistent naming and typing, metadata, and basic standardization. |
+| Silver | Standardized and conformed business data | Applies reusable business logic, entity modeling, and conformance rules for downstream use. Silver should be reusable and not shaped around a single reporting requirement. |
+| Gold | Domain-focused analytics marts | Builds reporting-ready models for domain-specific Gold marts and analytics consumption. Multiple Gold marts can reuse the same Silver entities, and Gold is where reporting-oriented dimensional models, star schemas, measures, and business-specific analytical structures may be created. |
 | Snapshots | Historical change tracking | Use when the business requires historical state. Confirm the requirement, source behavior, unique key, and change-detection strategy before implementing SCD Type 2. |
 
 The CSV seed files in this repository are demonstration inputs only. In a real implementation, source data may come from APIs, ERP systems, CRM systems, databases, files, cloud storage, or other enterprise platforms.
@@ -120,11 +114,11 @@ Production ingestion may be handled by tools such as:
 
 ### Silver Layer
 
-The Silver layer is where business meaning is clarified and reusable logic is organized around core entities such as customers, orders, products, and related facts.
+The Silver layer is where business meaning is clarified and reusable logic is organized around core entities such as customers, orders, products, and related facts. It should be standardized, clean, conformed, and reusable rather than shaped around a single reporting requirement. Multiple Gold marts can be built from the same Silver entities for different business domains.
 
 ### Gold Layer
 
-The Gold layer is where reporting-oriented models are assembled for analytics consumption, dashboarding, and downstream semantic modeling.
+The Gold layer is where reporting-oriented models are assembled for analytics consumption, dashboarding, and downstream semantic modeling. In this repository, some dimensional and fact-style models are still implemented in Silver as part of the tutorial’s original pattern, but for a new real-world implementation I would evaluate placing those dimensional models in Gold so Silver remains reusable and conformed. Layer names vary by organization, and the important thing is the responsibility of each layer: Gold marts are built from Silver for the analytical needs of each business domain, and consumers typically use Gold and semantic models rather than recreating logic directly from Silver.
 
 ---
 
